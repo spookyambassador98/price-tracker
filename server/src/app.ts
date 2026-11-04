@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { middocsRouter } from "./routes/middocs.js";
 import { productsRouter } from "./routes/products.js";
 import { pushRouter } from "./routes/push.js";
 import { runScrapeCycle } from "./services/cron.js";
@@ -17,6 +18,10 @@ function allowedOrigins(): string[] {
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     configured.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   }
+  configured.push(
+    "https://middocs.vercel.app",
+    "https://frontend-mauve-psi-fk8zi9x14v.vercel.app",
+  );
   return [...new Set(configured)];
 }
 
@@ -48,7 +53,7 @@ export function createApp() {
       },
     })
   );
-  app.use(express.json({ limit: "32kb" }));
+  app.use(express.json({ limit: "3mb" }));
 
   app.get(
     "/api/health",
@@ -64,6 +69,7 @@ export function createApp() {
 
   app.use("/api/products", productsRouter);
   app.use("/api/push", pushRouter);
+  app.use("/api", middocsRouter);
 
   const runNow: express.RequestHandler = async (req, res, next) => {
     if (!isCronAuthorized(req)) {
