@@ -279,6 +279,12 @@ button {
   padding: var(--space-sm);
 }
 
+/* Product page settings: 2 fields + button. Was an inline style, which
+   beat the mobile media query and pushed the form 130px off-screen. */
+.add-form--settings {
+  grid-template-columns: 1fr 1fr auto;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -602,7 +608,8 @@ button {
 /* ---------- Mobile ---------- */
 
 @media (max-width: 640px) {
-  .add-form {
+  .add-form,
+  .add-form--settings {
     grid-template-columns: 1fr;
   }
   .topbar__actions .btn span.label {

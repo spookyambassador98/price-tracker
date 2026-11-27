@@ -184,7 +184,7 @@ export function ProductDetail({ onToast }: { onToast: (text: string, variant?: "
       <div className="section__label" style={{ marginTop: "var(--space-lg)" }}>
         <span className="index">03</span> Notification settings
       </div>
-      <form className="add-form" onSubmit={handleSaveSettings} style={{ gridTemplateColumns: "1fr 1fr auto" }}>
+      <form className="add-form add-form--settings" onSubmit={handleSaveSettings}>
         <div className="field">
           <label htmlFor="target">Price floor</label>
           <input id="target" type="number" min={0} value={targetInput} onChange={(e) => setTargetInput(e.target.value)} />
