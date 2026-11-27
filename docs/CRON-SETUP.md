@@ -1,20 +1,17 @@
 # Hourly price checks (production)
 
-Vercel Hobby не даёт hourly cron. Два рабочих варианта:
+Vercel Hobby has no hourly cron. There are three working options.
 
-## Вариант A — GitHub Actions (рекомендуется)
+## Option A — GitHub Actions (recommended, active)
 
-**Секреты уже добавлены** в репозиторий (`APP_URL`, `CRON_SECRET`).
+The workflow [`.github/workflows/hourly-scrape.yml`](../.github/workflows/hourly-scrape.yml)
+is in the repo, and the repository secrets (`APP_URL`, `CRON_SECRET`) are set.
+Once an hour it sends a POST to `/api/scrape/run-now`.
 
-Осталось один раз положить workflow-файл:
+Check: **Actions** → **Hourly price check** → **Run workflow**.
 
-1. Открой: https://github.com/spookyambassador98/price-tracker/new/master?filename=.github/workflows/hourly-scrape.yml
-2. Скопируй содержимое из [`scripts/hourly-scrape.workflow.yml`](../scripts/hourly-scrape.workflow.yml)
-3. Commit → **Commit directly to the master branch**
-
-Проверка: **Actions** → **Hourly price check** → **Run workflow**.
-
-Или из терминала (один раз дать `workflow` scope токену):
+A copy of the workflow is kept in [`scripts/hourly-scrape.workflow.yml`](../scripts/hourly-scrape.workflow.yml).
+Pushing changes to workflow files needs a token with the `workflow` scope:
 
 ```bash
 gh auth refresh -h github.com -s workflow
@@ -23,45 +20,45 @@ git push origin master
 
 ---
 
-## Вариант B — cron-job.org
+## Option B — cron-job.org
 
-1. Регистрация: https://console.cron-job.org/signup
+1. Sign up: https://console.cron-job.org/signup
 2. **Cronjobs** → **Create cronjob**
 3. **URL:** `https://price-tracker-psi-red.vercel.app/api/scrape/run-now`
 4. **Schedule:** Every hour (`0 * * * *`)
 5. **Request method:** POST
 6. **Headers** (Add header):
    - Name: `Authorization`
-   - Value: `Bearer <CRON_SECRET>` — значение из Vercel env `CRON_SECRET`
+   - Value: `Bearer <CRON_SECRET>` — the value from the Vercel env `CRON_SECRET`
 7. Save → **Enable**
 
-Проверка: кнопка **Run now** в cron-job.org, затем на дашборде обновится `lastCheckedAt` у товаров.
+Check: the **Run now** button in cron-job.org, then `lastCheckedAt` updates for the products on the dashboard.
 
 ---
 
-## Вариант C — Windows Task Scheduler (уже включено на RJ)
+## Option C — Windows Task Scheduler
 
-На этой машине зарегистрирована задача **`PriceTrackerHourlyScrape`** — раз в час дергает прод,
-пока комп включён.
+A Windows machine can register the task **`PriceTrackerHourlyScrape`**, which pings
+production once an hour while the computer is on.
 
 ```powershell
-# Проверить статус
+# Check status
 schtasks /Query /TN PriceTrackerHourlyScrape /FO LIST
 
-# Ручной прогон
+# Manual run
 powershell -File scripts/trigger-scrape.ps1
 
-# Переустановить
+# Install / reinstall
 powershell -File scripts/install-hourly-task.ps1
 ```
 
-Секрет лежит локально в `scripts/.cron-secret.local` (в git не попадает).
+The secret is stored locally in `scripts/.cron-secret.local` (not committed to git).
 
-Для 24/7 без привязки к ПК — GitHub Action или cron-job.org (варианты A/B).
+For 24/7 checks that don't depend on a PC, use GitHub Actions or cron-job.org (options A/B).
 
 ---
 
-## Ручной ping (отладка)
+## Manual ping (debugging)
 
 ```bash
 curl -X POST \
@@ -69,4 +66,4 @@ curl -X POST \
   https://price-tracker-psi-red.vercel.app/api/scrape/run-now
 ```
 
-Ответ: `{"checked":N,"alerts":M,"errors":K}`
+Response: `{"checked":N,"alerts":M,"errors":K}`

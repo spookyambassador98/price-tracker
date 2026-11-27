@@ -1,105 +1,109 @@
-# Ценовой радар — трекер цен на маркетплейсах
+# Price Radar — marketplace price tracker
 
-Скрапит страницу товара по ссылке (универсальный парсер: JSON-LD / Open Graph /
-микроразметка / эвристика по CSS-классам — работает на большинстве
-интернет-магазинов без привязки к конкретной площадке), раз в час проверяет
-цену повторно, хранит историю в PostgreSQL и уведомляет по email и/или
-браузерным push (Web Push API), когда цена падает ниже заданного порога.
+**Live demo:** [price-tracker-psi-red.vercel.app](https://price-tracker-psi-red.vercel.app)
 
-## Стек
+Paste a product URL and Price Radar scrapes the page (a universal parser: JSON-LD /
+Open Graph / microdata / CSS-class heuristics — it works on most online stores
+without being tied to a specific marketplace), re-checks the price every hour,
+keeps the history in PostgreSQL and notifies you by email and/or browser push
+(Web Push API) when the price drops below your threshold.
 
-- **Backend**: Node.js + TypeScript, Express, Playwright (скрапинг), Prisma + PostgreSQL, node-cron, Nodemailer, web-push.
-- **Frontend**: React + Vite + TypeScript, Chart.js (график истории цены), GSAP + Lenis (motion).
+## Stack
 
-## Структура
+- **Backend**: Node.js + TypeScript, Express, Playwright (scraping), Prisma + PostgreSQL, node-cron, Nodemailer, web-push.
+- **Frontend**: React + Vite + TypeScript, Chart.js (price history chart), GSAP + Lenis (motion).
+
+## Structure
 
 ```
 price-tracker/
-  server/     # API + скрапер + cron
-  client/     # React-дашборд
+  server/     # API + scraper + cron
+  client/     # React dashboard
   api/        # Vercel serverless entry
-  docker-compose.yml   # Postgres для локальной разработки
+  docker-compose.yml   # Postgres for local development
 ```
 
-## Запуск
+## Getting started
 
-### 1. База данных
+### 1. Database
 
 ```bash
 docker compose up -d
 ```
 
-Или укажите Neon / любой PostgreSQL в `server/.env` (`DATABASE_URL` и `DIRECT_DATABASE_URL`).
+Or point `server/.env` at Neon or any PostgreSQL (`DATABASE_URL` and `DIRECT_DATABASE_URL`).
 
 ### 2. Backend
 
 ```bash
 cd server
-cp .env.example .env      # проверьте DATABASE_URL, SMTP_*, VAPID_*
+cp .env.example .env      # check DATABASE_URL, SMTP_*, VAPID_*
 npm install
-npx web-push generate-vapid-keys   # вставьте ключи в .env, если нужен Web Push
+npx web-push generate-vapid-keys   # put the keys in .env if you need Web Push
 npm run prisma:migrate -- --name init
 npm run dev                # http://localhost:4000
 ```
 
-Локально backend сам поднимет cron (по умолчанию — каждый час, `SCRAPE_CRON` в `.env`).
+Locally the backend starts its own cron (hourly by default, `SCRAPE_CRON` in `.env`).
 
-### Прод: hourly scheduler
+### Production: hourly scheduler
 
-На Vercel Hobby hourly cron недоступен, поэтому в проде проверку дергает **GitHub Action**
-(`.github/workflows/hourly-scrape.yml`) — раз в час POST на `/api/scrape/run-now`.
+Vercel Hobby has no hourly cron, so in production the check is triggered by a **GitHub Action**
+(`.github/workflows/hourly-scrape.yml`) — a POST to `/api/scrape/run-now` once an hour.
 
-Секреты репозитория (Settings → Secrets → Actions):
+Repository secrets (Settings → Secrets → Actions):
 
 - `APP_URL` — `https://price-tracker-psi-red.vercel.app`
-- `CRON_SECRET` — тот же Bearer-токен, что в Vercel env `CRON_SECRET`
+- `CRON_SECRET` — the same Bearer token as the Vercel env `CRON_SECRET`
 
-Ручной прогон: Actions → **Hourly price check** → **Run workflow**.
+Manual run: Actions → **Hourly price check** → **Run workflow**.
 
-Альтернатива без GitHub: [cron-job.org](https://cron-job.org) — POST каждый час на
-`https://price-tracker-psi-red.vercel.app/api/scrape/run-now` с заголовком
+Alternative without GitHub: [cron-job.org](https://cron-job.org) — a POST every hour to
+`https://price-tracker-psi-red.vercel.app/api/scrape/run-now` with the header
 `Authorization: Bearer <CRON_SECRET>`.
+
+See [docs/CRON-SETUP.md](docs/CRON-SETUP.md) for all options.
 
 ### 3. Frontend
 
 ```bash
 cd client
-cp .env.example .env       # VITE_API_URL можно оставить пустым — Vite проксирует /api
+cp .env.example .env       # VITE_API_URL can stay empty — Vite proxies /api
 npm install
 npm run dev                 # http://localhost:5173
 ```
 
-### 4. Email-уведомления
+### 4. Email notifications
 
-В `.env` backend'а укажите SMTP (подойдёт SendGrid: `host=smtp.sendgrid.net`,
-`user=apikey`, `pass=<API KEY>`). Письмо уходит на `notifyEmail`, указанный при
-добавлении товара.
+Set SMTP in the backend `.env` (SendGrid works: `host=smtp.sendgrid.net`,
+`user=apikey`, `pass=<API KEY>`). The email goes to the `notifyEmail` given when the
+product was added.
 
 ### 5. Web Push
 
-1. Сгенерируйте ключи: `npx web-push generate-vapid-keys` (в папке `server`).
-2. Впишите `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` в `server/.env`.
-3. Откройте дашборд, разрешите уведомления в браузере — подписка сохранится
-   в БД, и при падении цены браузер получит push даже если вкладка закрыта
-   (сервис-воркер `client/public/sw.js`).
+1. Generate keys: `npx web-push generate-vapid-keys` (in the `server` folder).
+2. Put `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` into `server/.env`.
+3. Open the dashboard and allow notifications in the browser — the subscription is
+   saved in the database, and when the price drops the browser gets a push even if
+   the tab is closed (service worker `client/public/sw.js`).
 
-## Как добавить товар
+## Adding a product
 
-На дашборде — поле «Ссылка на товар» + опционально «Порог цены» и email.
-Сервис сразу же скрапит страницу разово, чтобы показать текущую цену, не
-дожидаясь часового cron.
+On the dashboard: the "Product URL" field plus an optional "Price threshold" and email.
+The service scrapes the page once right away to show the current price, without
+waiting for the hourly cron.
 
-## Универсальный парсер
+## Universal parser
 
-`server/src/scraper/extractor.ts` пробует по очереди:
+`server/src/scraper/extractor.ts` tries, in order:
 
-1. `<script type="application/ld+json">` со схемой `Product`/`Offer`.
-2. Open Graph / `product:price:*` мета-теги.
-3. Микроразметку `itemprop="price"`.
-4. Эвристику: первый текстовый узел с классом/id, похожим на `price`.
+1. `<script type="application/ld+json">` with a `Product`/`Offer` schema.
+2. Open Graph / `product:price:*` meta tags.
+3. `itemprop="price"` microdata.
+4. A heuristic: the first text node with a class/id that looks like `price`.
 
-Сначала идёт обычный HTTP-запрос (этого хватает магазинам с JSON-LD / Open Graph).
-Если цены в сыром HTML нет — поднимается Playwright и рендерит страницу.
+It starts with a plain HTTP request (enough for stores with JSON-LD / Open Graph).
+If the raw HTML has no price, Playwright starts and renders the page.
 
-Если для площадки с антибот-защитой (Ozon, Wildberries, Amazon) парсер не
-находит цену — в `lastError` товара будет причина.
+If the parser can't find a price on a marketplace with anti-bot protection (Ozon,
+Wildberries, Amazon), the product's `lastError` shows the reason.
