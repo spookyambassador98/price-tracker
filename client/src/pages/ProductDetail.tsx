@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Product } from "../types";
 import { api, ApiError } from "../api";
-import { Counter } from "../components/Counter";
+import { Counter, formatMoney } from "../components/Counter";
 import { PriceChart } from "../components/PriceChart";
 
 const STATUS_LABEL: Record<Product["status"], string> = {
@@ -218,7 +218,7 @@ export function ProductDetail({ onToast }: { onToast: (text: string, variant?: "
                   <td>{new Date(n.sentAt).toLocaleString("en-US")}</td>
                   <td>{n.channel === "EMAIL" ? "Email" : "Web Push"}</td>
                   <td>
-                    {n.price.toLocaleString("en-US")} {product.currency}
+                    {formatMoney(n.price, product.currency, 2)}
                   </td>
                   <td>{n.success ? "sent" : n.error ?? "error"}</td>
                 </tr>
@@ -245,7 +245,7 @@ export function ProductDetail({ onToast }: { onToast: (text: string, variant?: "
               {[...history].reverse().map((h) => (
                 <tr key={h.id}>
                   <td>{new Date(h.scrapedAt).toLocaleString("en-US")}</td>
-                  <td>{h.price.toLocaleString("en-US")} {h.currency}</td>
+                  <td>{formatMoney(h.price, h.currency, 2)}</td>
                   <td>{h.inStock ? "yes" : "no"}</td>
                 </tr>
               ))}

@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { prefersReducedMotion } from "../lib/motion/lenis";
 
-function formatMoney(price: number, currency: string): string {
+export function formatMoney(price: number, currency: string, maxDigits = 0): string {
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(price);
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: maxDigits,
+    }).format(price);
   } catch {
-    return `${Math.round(price)} ${currency}`;
+    return `${maxDigits ? price.toFixed(maxDigits) : Math.round(price)} ${currency}`;
   }
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "../types";
-import { Counter } from "./Counter";
+import { Counter, formatMoney } from "./Counter";
 import { Sparkline } from "./Sparkline";
 import { prefersReducedMotion } from "../lib/motion/lenis";
 
@@ -87,7 +87,7 @@ export function ProductCard({ product, index }: { product: Product; index: numbe
       <Sparkline points={history} />
 
       <div className="product-card__meta">
-        <span>{product.targetPrice ? `Floor: ${product.targetPrice.toLocaleString("en-US")}` : "No floor set"}</span>
+        <span>{product.targetPrice ? `Floor: ${formatMoney(product.targetPrice, product.currency, 2)}` : "No floor set"}</span>
         <span>{product.lastCheckedAt ? new Date(product.lastCheckedAt).toLocaleString("en-US", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "not checked yet"}</span>
       </div>
     </Link>
